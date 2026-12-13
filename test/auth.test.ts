@@ -228,12 +228,12 @@ test('T001932-A6: *.svc.cluster.local and localhost remain cluster-internal', ()
 
 // Admin nach Namen (Gerald 06.11.2026): wie PORTAL_ADMIN_USERNAME der Website.
 import { adminListe, STANDARD_ADMINS } from '../src/server/auth';
-test('Admin über Namensliste: Benutzername oder bestätigte E-Mail, Patrick nicht', () => {
+test('Admin über Namensliste: Benutzername oder bestätigte E-Mail, Altbetreiber nicht', () => {
   const liste = adminListe({} as any);
   assert.equal(isAdminFromClaims({ preferred_username: 'Quamain' }, liste), true);
   assert.equal(isAdminFromClaims({ email: 'quamain@web.de' }, liste), true);
   assert.equal(isAdminFromClaims({ email: 'quamain@web.de', email_verified: false }, liste), false, 'unbestätigte Adresse zählt nicht');
-  assert.equal(isAdminFromClaims({ preferred_username: 'paddione', email: 'patrick@korczewski.de' }, liste), false);
+  assert.equal(isAdminFromClaims({ preferred_username: 'paddione', email: 'altbetreiber@example.test' }, liste), false);
   assert.equal(isAdminFromClaims({ preferred_username: 'klientin' }, liste), false);
   assert.ok(!STANDARD_ADMINS.includes('paddione'));
   const eigene = adminListe({ BRETT_ADMIN_USERNAMES: ' Anna , x@y.de ' } as any);
