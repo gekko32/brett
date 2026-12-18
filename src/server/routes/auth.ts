@@ -52,7 +52,7 @@ authRouter.get('/auth/login', asyncHandler(async (req: any, res: any) => {
   const returnTo = typeof req.query.returnTo === 'string' ? req.query.returnTo : '/';
   const state = Buffer.from(JSON.stringify({ returnTo })).toString('base64url');
   const redirectUri = `${BRETT_PUBLIC_URL}/auth/callback`;
-  // email (06.11.2026): Admin-Erkennung über die Namensliste (auth.adminListe).
+  // Admin-Erkennung: Pocket-ID-Haken über die Admin-API (auth.istAdmin, F142).
   const url = buildAuthorizationUrl(config, { scope: 'openid profile email', redirect_uri: redirectUri, state });
   res.redirect(url.toString());
 }));

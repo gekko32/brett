@@ -194,7 +194,6 @@ const wsDeps = {
   trackPlayerInRoom: sessions.trackPlayerInRoom,
   cleanupRoomTracking: sessions.cleanupRoomTracking,
   transitionPhase: phases.transitionPhase,
-  isAdminFromClaims: auth.isAdminFromClaims,
   getAdminTokenHolder: sessions.getAdminTokenHolder,
   beginTokenGrace: sessions.beginTokenGrace,
   setRoomAdminPresence: sessions.setRoomAdminPresence,
@@ -284,7 +283,6 @@ export { requireSession } from './auth';
 
 export const resolveBrand = auth.resolveBrand;
 export const buildConfig = auth.buildConfig;
-export const isAdminFromClaims = auth.isAdminFromClaims;
 export const touchSessionActivity = sessions.touchSessionActivity;
 export const checkSessionIdle = sessions.checkSessionIdle;
 export const checkAllSessions = sessions.checkAllSessions;

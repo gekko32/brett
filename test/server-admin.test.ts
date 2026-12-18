@@ -1,23 +1,7 @@
 // brett/test/server-admin.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { isAdminFromClaims, RELAY_TYPES, applyMutation, buildStateFromMutations } from '../src/server/index';
-
-test('isAdminFromClaims: true when admin role present', () => {
-  const claims = { realm_access: { roles: ['offline_access', 'admin', 'uma_authorization'] } };
-  assert.strictEqual(isAdminFromClaims(claims), true);
-});
-
-test('isAdminFromClaims: false when admin role missing', () => {
-  const claims = { realm_access: { roles: ['offline_access'] } };
-  assert.strictEqual(isAdminFromClaims(claims), false);
-});
-
-test('isAdminFromClaims: false for null/undefined/empty claims', () => {
-  assert.strictEqual(isAdminFromClaims(null), false);
-  assert.strictEqual(isAdminFromClaims(undefined), false);
-  assert.strictEqual(isAdminFromClaims({}), false);
-});
+import { RELAY_TYPES, applyMutation, buildStateFromMutations } from '../src/server/index';
 
 test('RELAY_TYPES: contains only coaching/figure types, no Mayhem types', () => {
   for (const t of ['mayhem_mode','game_mode_change','hit','player_death','vehicle_spawn','hero_select','duel_start','bot_spawn']) {
