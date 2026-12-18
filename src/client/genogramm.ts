@@ -7,6 +7,18 @@
 // Auswahl wird per BroadcastChannel mit Spielfeld und Pult abgeglichen.
 
 import { t, initLang, applyTranslations } from './i18n';
+import { wartezeit, pfoertnerAbgemeldet, zeigeAbgemeldetHinweis } from './wiederverbinden';
+
+// F143: wachsende Wartezeit, nach erfolgreichem Verbinden zurück auf 0.
+let versuch = 0;
+async function spaeterVerbinden(): Promise<void> {
+  if (await pfoertnerAbgemeldet()) {
+    status('⚠ ' + t('sitzung.abgemeldet'), true);
+    zeigeAbgemeldetHinweis(t('sitzung.abgemeldet'), t('sitzung.neuAnmelden'));
+    return;
+  }
+  setTimeout(verbindenServer, wartezeit(versuch++));
+}
 import { PERSONEN_KATALOG, KOERPER_GROESSE, KOERPER_APPEARANCE, BLASS_OPACITY, BEZIEHUNGSARTEN,
   freierPlatz, eindeutigerName } from './person-catalog';
 import {
@@ -54,12 +66,12 @@ async function verbindenServer(): Promise<void> {
   try {
     const me = await fetch('/auth/me', { cache: 'no-store' }).then(r => r.json());
     if (!me?.authenticated) { status('⚠ ' + t('pult.notLoggedIn'), true); setTimeout(verbindenServer, 3000); return; }
-  } catch { setTimeout(verbindenServer, 3000); return; }
+  } catch { void spaeterVerbinden(); return; }
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${scheme}//${location.host}/sync?room=${encodeURIComponent(room)}`);
   status(t('pult.connecting'));
-  ws.addEventListener('open', () => { senden({ type: 'join', room }); status(t('geno.connected')); });
-  ws.addEventListener('close', () => { status(t('pult.disconnected'), true); setTimeout(verbindenServer, 2000); });
+  ws.addEventListener('open', () => { versuch = 0; senden({ type: 'join', room }); status(t('geno.connected')); });
+  ws.addEventListener('close', () => { status(t('pult.disconnected'), true); void spaeterVerbinden(); });
   ws.addEventListener('message', (e) => { try { empfangen(JSON.parse(e.data)); } catch { /* ignorieren */ } });
 }
 

@@ -9,6 +9,18 @@
 // Pult sendet, wird hier sofort auch lokal angewendet.
 
 import { t, initLang, applyTranslations, getLang, setLang, LANGS } from './i18n';
+import { wartezeit, pfoertnerAbgemeldet, zeigeAbgemeldetHinweis } from './wiederverbinden';
+
+// F143: wachsende Wartezeit, nach erfolgreichem Verbinden zurück auf 0.
+let versuch = 0;
+async function spaeterVerbinden(): Promise<void> {
+  if (await pfoertnerAbgemeldet()) {
+    setStatus('⚠ ' + t('sitzung.abgemeldet'));
+    zeigeAbgemeldetHinweis(t('sitzung.abgemeldet'), t('sitzung.neuAnmelden'));
+    return;
+  }
+  setTimeout(verbinden, wartezeit(versuch++));
+}
 import {
   PERSONEN_KATALOG, KOERPER_GROESSE, KOERPER_APPEARANCE, BLASS_OPACITY, EREIGNISSE,
   freierPlatz, eindeutigerName, findeRolle, jahreText, type PersonAngaben,
@@ -116,12 +128,12 @@ async function verbinden(): Promise<void> {
       return;
     }
     document.getElementById('pult-status')?.classList.remove('warnung');
-  } catch { setTimeout(verbinden, 3000); return; }
+  } catch { void spaeterVerbinden(); return; }
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${scheme}//${location.host}/sync?room=${encodeURIComponent(room)}`);
   setStatus(t('pult.connecting'));
-  ws.addEventListener('open', () => { senden({ type: 'join', room }); setStatus(t(eingebettet ? 'pult.connectedEmbedded' : 'pult.connected')); });
-  ws.addEventListener('close', () => { setStatus(t('pult.disconnected')); setTimeout(verbinden, 2000); });
+  ws.addEventListener('open', () => { versuch = 0; senden({ type: 'join', room }); setStatus(t(eingebettet ? 'pult.connectedEmbedded' : 'pult.connected')); });
+  ws.addEventListener('close', () => { setStatus(t('pult.disconnected')); void spaeterVerbinden(); });
   ws.addEventListener('message', (e) => { try { empfangen(JSON.parse(e.data)); } catch { /* ignorieren */ } });
 }
 

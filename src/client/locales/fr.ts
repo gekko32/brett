@@ -405,6 +405,8 @@ const fr: Record<string, string> = {
   'pult.connected': 'Connecté – la fenêtre du plateau n’affiche que le plateau',
   'pult.connectedEmbedded': 'Connecté',
   'pult.disconnected': 'Connexion perdue – nouvelle tentative …',
+  'sitzung.abgemeldet': 'Vous êtes déconnecté. La connexion au plateau est en pause jusqu’à votre nouvelle connexion.',
+  'sitzung.neuAnmelden': 'Se reconnecter',
   'pult.noRoom': 'Aucune salle indiquée. Ouvrir depuis le plateau.',
   'pult.addPerson': 'Ajouter une personne',
   'pult.persons': 'Personnes',

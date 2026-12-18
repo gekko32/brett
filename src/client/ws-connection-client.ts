@@ -4,6 +4,11 @@
 
 import { STATE, getWs, setWs, setWsReady, currentUser } from './state';
 import type { ClientMessage } from '../types/messages';
+import { wartezeit, pfoertnerAbgemeldet, zeigeAbgemeldetHinweis } from './wiederverbinden';
+import { t } from './i18n';
+
+// F143: Zähler für die wachsende Wartezeit; nach erfolgreichem Verbinden zurück auf 0.
+let _versuch = 0;
 
 let _onWsMessage: ((evt: MessageEvent) => void) = () => {};
 export function setMessageHandler(fn: (evt: MessageEvent) => void): void {
@@ -114,6 +119,7 @@ export function connectWS(): void {
   setWs(ws);
   (window as any).__brettWS = ws;
   ws.addEventListener('open', () => {
+    _versuch = 0;
     setWsReady(true);
     send({ type: 'join', room: roomFromUrl });
     // FE-1/REG-4: fire the bootstrap's one-shot hook (e.g. admin_session_create)
@@ -121,9 +127,15 @@ export function connectWS(): void {
     // handshake.
     if (onWsOpen) onWsOpen();
   });
-  ws.addEventListener('close', () => {
+  ws.addEventListener('close', async () => {
     setWsReady(false);
-    setTimeout(connectWS, 2000);
+    // F143: Klienten-Links (/sync/k/...) laufen nicht über die Pförtner-Anmeldung.
+    const klient = new URLSearchParams(location.search).has('klient_token');
+    if (!klient && await pfoertnerAbgemeldet()) {
+      zeigeAbgemeldetHinweis(t('sitzung.abgemeldet'), t('sitzung.neuAnmelden'));
+      return;
+    }
+    setTimeout(connectWS, wartezeit(_versuch++));
   });
   ws.addEventListener('message', (evt) => _onWsMessage(evt));
 }

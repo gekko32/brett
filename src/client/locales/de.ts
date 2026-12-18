@@ -406,6 +406,8 @@ const de: Record<string, string> = {
   'pult.connected': 'Verbunden – das Spielfeld zeigt nur das Brett',
   'pult.connectedEmbedded': 'Verbunden',
   'pult.disconnected': 'Verbindung unterbrochen – neuer Versuch …',
+  'sitzung.abgemeldet': 'Abgemeldet – die Verbindung zum Brett ruht bis zur neuen Anmeldung.',
+  'sitzung.neuAnmelden': 'Neu anmelden',
   'pult.noRoom': 'Kein Raum angegeben. Bitte über das Brett öffnen.',
   'pult.addPerson': 'Person hinzufügen',
   'pult.persons': 'Personen',

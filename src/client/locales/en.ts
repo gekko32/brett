@@ -405,6 +405,8 @@ const en: Record<string, string> = {
   'pult.connected': 'Connected – the board window shows only the board',
   'pult.connectedEmbedded': 'Connected',
   'pult.disconnected': 'Connection lost – retrying …',
+  'sitzung.abgemeldet': 'You are signed out. The board connection is paused until you sign in again.',
+  'sitzung.neuAnmelden': 'Sign in again',
   'pult.noRoom': 'No room given. Please open from the board.',
   'pult.addPerson': 'Add person',
   'pult.persons': 'People',

@@ -405,6 +405,8 @@ const es: Record<string, string> = {
   'pult.connected': 'Conectado – la ventana del tablero muestra solo el tablero',
   'pult.connectedEmbedded': 'Conectado',
   'pult.disconnected': 'Conexión perdida – reintentando …',
+  'sitzung.abgemeldet': 'Has cerrado sesión. La conexión con el tablero está en pausa hasta que vuelvas a iniciar sesión.',
+  'sitzung.neuAnmelden': 'Iniciar sesión',
   'pult.noRoom': 'No se indicó sala. Ábrelo desde el tablero.',
   'pult.addPerson': 'Añadir persona',
   'pult.persons': 'Personas',
