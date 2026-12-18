@@ -29,6 +29,7 @@ import { authRouter } from './routes/auth';
 import { adminRouter } from './routes/admin';
 import { presetsRouter } from './routes/presets';
 import { boardTemplatesRouter } from './routes/board-templates';
+import { starteVerfall } from './staende-pflege';
 
 // ── Dependency wiring (same order proven in Phase 2) ──────────────
 phases.initPhases({ figureMaps: figures.figureMaps, applyMutation: figures.applyMutation });
@@ -36,6 +37,8 @@ db.initDb({ buildStateFromMutations: (room) => phases.buildStateFromMutations(ro
 // Run DB migrations on startup (idempotent). Skipped under MOCK_DB (tests).
 if (process.env.MOCK_DB !== 'true') {
   db.runMigrations().catch(err => console.error('[brett] migration error:', err));
+  // F146: täglicher Verfall gespeicherter Stände (Standard: Probe, löscht nichts).
+  starteVerfall(() => db.getPool() as any);
 }
 // Event-log initialization (Slice 5, T000472 — replay recording).
 eventLog.initEventLog({ pool: db.getPool() });

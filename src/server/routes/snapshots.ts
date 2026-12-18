@@ -5,6 +5,8 @@ import { Router } from 'express';
 import * as db from '../db';
 import * as auth from '../auth';
 import { istUuid } from './klienten';
+import { VERFAELLT_AM_SQL, anonymisiereStand, pruefeIds } from '../staende-pflege';
+import { createBoardTemplate } from '../board-templates';
 
 export const snapshotsRouter = Router();
 
@@ -39,9 +41,11 @@ export function buildSnapshotListQuery(
   // Steuerpult ohne gewählten Klienten (06.11.2026): nur Aufstellungen ohne
   // Klient, damit keine Klienten gemischt erscheinen.
   if (opts.savedOnly && opts.ohneKlient) { where.push('customer_id IS NULL'); }
+  // F146: „verfällt am“ für die Übersicht im Steuerpult.
   const sql =
-    `SELECT id, name, room_token, customer_id, is_template, created_at, kopie_von
-       FROM brett_snapshots` +
+    `SELECT id, name, room_token, customer_id, is_template, created_at, kopie_von,
+            ${VERFAELLT_AM_SQL} AS verfaellt_am
+       FROM brett_snapshots s` +
     (where.length ? `\n      WHERE ${where.join(' AND ')}` : '') +
     `\n      ORDER BY created_at DESC
       LIMIT 200`;
@@ -165,6 +169,40 @@ snapshotsRouter.post('/api/snapshots/:id/kopie', auth.requireAdmin, idPruefen, a
     [req.params.id, kopieName(orig.rows[0].name, req.body?.name)]
   );
   res.status(201).json(rows[0]);
+}));
+
+// F146: mehrere gespeicherte Aufstellungen auf einmal löschen. Nur Admin, keine Vorlagen.
+snapshotsRouter.post('/api/snapshots/loeschen', auth.requireAdmin, asyncHandler(async (req: any, res: any) => {
+  const ids = pruefeIds(req.body?.ids, istUuid);
+  if (!ids) return res.status(400).json({ error: 'ids: 1–200 gültige IDs' });
+  const r = await db.getPool().query(
+    'DELETE FROM brett_snapshots WHERE id = ANY($1::uuid[]) AND is_template = false RETURNING id', [ids]);
+  console.log(`[staende] von Hand gelöscht: ${r.rows.length}`);
+  res.json({ geloescht: r.rows.length });
+}));
+
+// F146: gespeicherten Stand als anonyme Vorlage ablegen (neue Board-Vorlage).
+// Der Server baut die Vorlage selbst aus dem gespeicherten Stand (Positivliste);
+// vom Browser kommen nur Name, Gruppe und die bestätigten Beschriftungen.
+snapshotsRouter.post('/api/snapshots/:id/als-vorlage', auth.requireAdmin, idPruefen, asyncHandler(async (req: any, res: any) => {
+  const b = req.body || {};
+  const name = typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim() : '';
+  if (!name || name.length > 100) return res.status(400).json({ error: 'name (≤100 Zeichen) nötig' });
+  const kategorie = typeof b.kategorie === 'string' && b.kategorie.trim() ? b.kategorie.trim().slice(0, 50) : 'Eigene Vorlagen';
+  const { rows } = await db.getPool().query(
+    'SELECT state FROM brett_snapshots WHERE id = $1 AND is_template = false', [req.params.id]);
+  if (!rows[0]) return res.status(404).json({ error: 'not found' });
+  const state = anonymisiereStand(rows[0].state, b.beschriftungen);
+  try {
+    const neu = await createBoardTemplate(db.getPool(), {
+      brand: req.session?.brand || auth.resolveBrand(process.env),
+      name, category: kategorie, state, userId: req.session.userId,
+    });
+    res.status(201).json(neu);
+  } catch (err: any) {
+    if (err.message === 'limit-reached') return res.status(409).json({ error: 'limit-reached' });
+    throw err;
+  }
 }));
 
 // Eine gespeicherte Aufstellung löschen (Baustein 2). Nur Admin, keine Vorlagen.
