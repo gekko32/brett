@@ -36,6 +36,7 @@ import { moebelZustand, moebelBlock } from './pult-moebel';
 import { sitzplaetze, istBesetzt } from '../types/moebel';
 import { zumBrettKnopf, istTouchGeraet, zumGenogramm } from './zum-brett';
 import { markierungenEmpfangen, markierungenBlock } from './pult-markierungen';
+import { oeffneStaendeVerwaltung } from './staende-verwaltung';
 
 /** Zuletzt geladene gespeicherte Aufstellung: neue Speicherungen vermerken sie als Herkunft. */
 let geladenVon: string | null = null;
@@ -373,6 +374,11 @@ function sitzungBlock(): HTMLElement {
     const w = window.open('/vergleich.html?' + q.toString(), 'brett-vergleich-' + room, 'popup,width=1200,height=760');
     w?.focus();
   });
+  // F146: alle gespeicherten Stände verwalten (Übersicht, Verfall, Mehrfach-Löschen, als Vorlage).
+  const verwalten = knopf('🗂 ' + t('sv.button'), () => {
+    const namenKlienten = new Map<string, string>(klient.liste.map(k => [k.id, klientName(k)]));
+    oeffneStaendeVerwaltung(namenKlienten, () => ladeListe());
+  });
 
   const fuer = klient.aktuell
     ? h('div', { class: 'klein' }, t('pult.savedFor').replace('{name}', klientName(klient.aktuell)))
@@ -383,7 +389,7 @@ function sitzungBlock(): HTMLElement {
     h('label', { class: 'feld' }, t('pult.saveTitle'), h('div', { class: 'reihe', style: { flexWrap: 'nowrap' } }, name, speichern)),
     meldung,
     h('label', { class: 'feld' }, t('pult.savedList'), h('div', { class: 'reihe', style: { flexWrap: 'nowrap' } }, liste, oeffnen)),
-    h('div', { class: 'reihe', style: { marginTop: '4px' } }, kopie, vergleichen, loeschen),
+    h('div', { class: 'reihe', style: { marginTop: '4px' } }, kopie, vergleichen, loeschen, verwalten),
     h('hr', { style: { border: '0', borderTop: '1px solid var(--line)', margin: '8px 0' } }),
     h('label', { class: 'feld' }, t('session.template'), h('div', { class: 'reihe', style: { flexWrap: 'nowrap' } }, tpl, laden)),
     h('div', { class: 'klein' }, t('session.templateHint')),
