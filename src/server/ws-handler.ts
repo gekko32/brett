@@ -68,7 +68,6 @@ export interface WsDeps {
   transitionPhase: (room: string, phase: Phase) => { ok: boolean; from?: Phase | null; to?: Phase; reason?: string };
 
   // ── Admin token ────────────────────────────────────────────────────
-  isAdminFromClaims: (claims: any) => boolean;
   getAdminTokenHolder: (room: string) => string | null;
   beginTokenGrace: (room: string, playerId: string) => void;
   setRoomAdminPresence: (room: string, admins: string[]) => void;

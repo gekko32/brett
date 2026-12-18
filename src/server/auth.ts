@@ -73,35 +73,6 @@ export async function getOidcClient(): Promise<Configuration> {
 }
 
 /**
- * Admins nach Namen (Gerald 06.11.2026): Pocket ID liefert das isAdmin-Kennzeichen
- * nicht für jedes Konto – die Website erkennt Admins deshalb zusätzlich über
- * PORTAL_ADMIN_USERNAME. Das Brett macht es genauso: BRETT_ADMIN_USERNAMES
- * (Benutzernamen oder vollständige E-Mail-Adressen, kommagetrennt).
- * Vorbelegt nur mit Geralds Konten – ausdrücklich ohne Patrick.
- */
-export const STANDARD_ADMINS = 'gekko,quamain,quamain@web.de';
-export function adminListe(env: NodeJS.ProcessEnv = process.env): Set<string> {
-  return new Set((env.BRETT_ADMIN_USERNAMES || STANDARD_ADMINS)
-    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
-}
-
-export function isAdminFromClaims(claims: any, liste: Set<string> = adminListe()): boolean {
-  // Pocket ID exposes admin status as a single boolean isAdmin claim — there
-  // are no realm roles. Kept the old function name for compat with the
-  // requireAdmin middleware that imports it.
-  if (claims?.isAdmin === true) return true;
-  const name = typeof claims?.preferred_username === 'string' ? claims.preferred_username.toLowerCase() : '';
-  const mail = typeof claims?.email === 'string' && claims?.email_verified !== false ? claims.email.toLowerCase() : '';
-  if ((name && liste.has(name)) || (mail && liste.has(mail))) return true;
-  // Backward-compat shim: during the Pocket ID migration window tokens from
-  // both providers may be valid. Honour the Keycloak realm_access.roles claim
-  // so existing unit-test fixtures and any not-yet-rotated sessions still
-  // resolve the admin role correctly.
-  const realmRoles = claims?.realm_access?.roles;
-  return Array.isArray(realmRoles) && realmRoles.includes('admin');
-}
-
-/**
  * F142 (18.12.2026): Admin ist, wer in Pocket ID den Haken „Administrator" hat.
  * Pocket ID schickt den Haken nicht in der Anmeldung mit (claims.isAdmin kommt nie).
  * Das Brett liest ihn deshalb mit einem eigenen, eingeschränkten Schlüssel
@@ -127,10 +98,12 @@ export async function adminAusPocketId(sub: unknown, env: NodeJS.ProcessEnv = pr
   }
 }
 
-/** Admin beim Anmelden: Pocket-ID-Haken; bis F142 Schritt 2 zusätzlich die Namensliste als Sicherheitsnetz. */
+/**
+ * Admin beim Anmelden: nur der Pocket-ID-Haken (F142 Schritt 4: Namensliste
+ * BRETT_ADMIN_USERNAMES und Keycloak-Rollen entfernt). Keine Auskunft = kein Admin.
+ */
 export async function istAdmin(claims: any, env: NodeJS.ProcessEnv = process.env, holen?: Holen): Promise<boolean> {
-  if (await adminAusPocketId(claims?.sub, env, holen) === true) return true;
-  return isAdminFromClaims(claims, adminListe(env));
+  return (await adminAusPocketId(claims?.sub, env, holen)) === true;
 }
 
 export function buildConfig(_env: NodeJS.ProcessEnv): Record<string, unknown> {
