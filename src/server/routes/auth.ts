@@ -69,7 +69,7 @@ authRouter.get('/auth/callback', asyncHandler(async (req: any, res: any) => {
   try { returnTo = auth.sanitizeReturnTo(JSON.parse(Buffer.from(currentUrl.searchParams.get('state') || '', 'base64url').toString()).returnTo); } catch {}
   req.session.userId   = claims?.sub;
   req.session.name     = (claims as any)?.name || (claims as any)?.preferred_username || claims?.sub;
-  req.session.isAdmin  = auth.isAdminFromClaims(claims);
+  req.session.isAdmin  = await auth.istAdmin(claims);
   res.redirect(returnTo);
 }));
 

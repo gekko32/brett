@@ -101,6 +101,38 @@ export function isAdminFromClaims(claims: any, liste: Set<string> = adminListe()
   return Array.isArray(realmRoles) && realmRoles.includes('admin');
 }
 
+/**
+ * F142 (18.12.2026): Admin ist, wer in Pocket ID den Haken „Administrator" hat.
+ * Pocket ID schickt den Haken nicht in der Anmeldung mit (claims.isAdmin kommt nie).
+ * Das Brett liest ihn deshalb mit einem eigenen, eingeschränkten Schlüssel
+ * (POCKET_ID_BRETT_API_KEY, in Pocket ID nur Berechtigung "users:read").
+ * Ergebnis: true/false = Pocket ID hat geantwortet, null = keine Auskunft
+ * (kein Schlüssel, keine Benutzer-ID, Pocket ID nicht erreichbar).
+ */
+const BENUTZER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Holen = (url: string, init: { headers: Record<string, string> }) => Promise<{ ok: boolean; status: number; json: () => Promise<any> }>;
+export async function adminAusPocketId(sub: unknown, env: NodeJS.ProcessEnv = process.env, holen: Holen = fetch as unknown as Holen): Promise<boolean | null> {
+  const schluessel = env.POCKET_ID_BRETT_API_KEY;
+  if (!schluessel || typeof sub !== 'string' || !BENUTZER_ID.test(sub)) return null;
+  const basis = env.POCKET_ID_URL || 'http://pocket-id.workspace.svc.cluster.local:1411';
+  try {
+    const r = await holen(`${basis}/api/admin/users/${encodeURIComponent(sub)}`, { headers: { 'X-API-KEY': schluessel } });
+    if (r.status === 404) return false;
+    if (!r.ok) { console.warn(`[auth] Admin-Haken aus Pocket ID nicht lesbar (HTTP ${r.status})`); return null; }
+    const nutzer = await r.json();
+    return nutzer?.isAdmin === true;
+  } catch (err) {
+    console.warn('[auth] Admin-Haken aus Pocket ID nicht lesbar:', (err as Error).message);
+    return null;
+  }
+}
+
+/** Admin beim Anmelden: Pocket-ID-Haken; bis F142 Schritt 2 zusätzlich die Namensliste als Sicherheitsnetz. */
+export async function istAdmin(claims: any, env: NodeJS.ProcessEnv = process.env, holen?: Holen): Promise<boolean> {
+  if (await adminAusPocketId(claims?.sub, env, holen) === true) return true;
+  return isAdminFromClaims(claims, adminListe(env));
+}
+
 export function buildConfig(_env: NodeJS.ProcessEnv): Record<string, unknown> {
   return {};
 }
